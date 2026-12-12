@@ -1,0 +1,222 @@
+AXX CODED HOME - WIDGET API
+==========================
+
+Axx coded home runs a local HTML/CSS/JavaScript canvas inside the launcher.
+There is no network access from the page. All files are served locally.
+
+Language choice
+---------------
+HTML + CSS + JavaScript are the widget language because they are built into
+Android WebView and are easy for both people and AI tools to generate.
+JSON is supported as local data/config. Lua and Python are not bundled.
+
+Files
+-----
+The editable file is:
+
+    index.html
+
+It is stored in the app's private files folder. Use Settings > Edit coded
+home to edit it on-device. Settings > Export widget API writes this guide to a
+file you choose.
+
+You may also add local assets such as:
+
+    config.json
+    style.css
+    widget.js
+    images/background.png
+
+and load them with normal relative URLs, for example:
+
+    <link rel="stylesheet" href="style.css">
+    <script src="widget.js"></script>
+    <img src="images/background.png">
+
+Only files served from https://axx.local are allowed. External network
+requests are blocked. Use Axx.openUrl() to open a link in the browser.
+
+Quick start
+-----------
+Paste this into index.html:
+
+    <!doctype html>
+    <html>
+    <head>
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <style>
+        html, body { margin: 0; background: transparent; color: var(--axx-accent); }
+        #clock { font: 200 18vw/1 sans-serif; padding: 8vh 28px; }
+      </style>
+    </head>
+    <body>
+      <div id="clock">--:--</div>
+      <script>
+        Axx.watch(function (state) {
+          document.getElementById('clock').textContent = state.time;
+        }, 1000);
+      </script>
+    </body>
+    </html>
+
+The launcher injects the Axx API before your page scripts run. You do not need
+to import anything.
+
+API
+---
+All methods are on the global Axx object.
+
+Axx.version
+    String. Launcher version.
+
+Axx.state()
+    Returns an object with the current device state:
+
+    {
+      "time": "14:32",
+      "time12": "2:32",
+      "seconds": "08",
+      "date": "Fri, 11 Dec",
+      "dateLong": "Friday, 11 December",
+      "epoch": 1765450328000,
+      "battery": 78,
+      "charging": false,
+      "accent": "#E8E8E8",
+      "accentSoft": "#808080",
+      "background": "#000000",
+      "dark": true,
+      "width": 720,
+      "height": 1612,
+      "density": 2.0,
+      "version": "v0.2-late"
+    }
+
+Axx.watch(callback, intervalMs)
+    Runs callback(state) immediately and then on an interval.
+    Default interval is 1000 ms. Minimum is 250 ms.
+    Returns the interval id from setInterval().
+
+Axx.apps()
+    Returns an array of launchable apps, sorted by label using the device locale:
+
+    [
+      { "label": "Camera", "package": "com.example.camera" },
+      { "label": "Phone",  "package": "com.example.phone" }
+    ]
+
+Axx.launch(packageName)
+    Opens an app by package name.
+    Returns true if a launch intent was found.
+
+Axx.openApps()
+    Opens the Axx app drawer.
+
+Axx.openSettings()
+    Opens Axx settings.
+
+Axx.lock()
+    Locks the device if double-tap lock is enabled in Axx settings.
+
+Axx.toast(message)
+    Shows a short Android toast.
+
+Axx.openUrl(url)
+    Opens an http:// or https:// URL in the system browser.
+    Returns false for any other scheme.
+
+Axx.data.get(key)
+    Returns a saved string or null.
+
+Axx.data.set(key, value)
+    Saves a string locally. Use JSON.stringify() for objects.
+
+JSON config example
+-------------------
+    <script id="config" type="application/json">
+      {
+        "maxApps": 6,
+        "showBattery": true,
+        "accent": "auto"
+      }
+    </script>
+
+    <script>
+      const config = JSON.parse(document.getElementById('config').textContent);
+      if (config.accent !== 'auto') {
+        document.documentElement.style.setProperty('--accent', config.accent);
+      }
+    </script>
+
+You can also load a separate JSON file:
+
+    const response = await fetch('config.json');
+    const config = await response.json();
+
+Widget examples
+---------------
+Clock + date:
+
+    Axx.watch(function (state) {
+      document.querySelector('#time').textContent = state.time;
+      document.querySelector('#date').textContent = state.date;
+    });
+
+App shortcuts:
+
+    Axx.apps().slice(0, 6).forEach(function (app) {
+      const button = document.createElement('button');
+      button.textContent = app.label;
+      button.onclick = function () { Axx.launch(app.package); };
+      document.body.appendChild(button);
+    });
+
+Persistent counter:
+
+    let count = Number(Axx.data.get('counter') || 0);
+    function renderCount() {
+      document.querySelector('#count').textContent = count;
+    }
+    document.querySelector('#plus').onclick = function () {
+      count += 1;
+      Axx.data.set('counter', String(count));
+      renderCount();
+    };
+    renderCount();
+
+Background wallpaper
+--------------------
+The page background is transparent by default, so the launcher wallpaper
+shows through. Set a background on body if you want a solid or custom color.
+
+Gestures
+--------
+Coded home receives raw touch/pointer events. The default widget implements:
+
+    swipe up      -> Axx.openApps()
+    long press    -> Axx.openSettings()
+    double tap    -> Axx.lock() (if enabled)
+
+Keep those gestures in your own widget, or provide visible buttons, so you can
+always get back to apps and settings.
+
+AI prompt
+---------
+Use this prompt with an AI assistant:
+
+    Build an Axx coded home widget as a single index.html file.
+    It runs in Android WebView with a transparent background.
+    Use only HTML, CSS, and the global Axx API:
+    Axx.state(), Axx.watch(cb, ms), Axx.apps(), Axx.launch(pkg),
+    Axx.openApps(), Axx.openSettings(), Axx.lock(), Axx.toast(msg),
+    Axx.openUrl(url), Axx.data.get(key), Axx.data.set(key, value).
+    Do not use network requests. Keep touch gestures for opening apps and
+    settings. Return only the complete index.html.
+
+Security and limits
+-------------------
+- The page is local only and cannot make network requests.
+- Axx.launch() only launches apps that have a normal launcher intent.
+- Axx.openUrl() only accepts http and https.
+- Axx.data stores small strings in the app's private preferences.
+- Axx does not expose contacts, messages, location, files, or arbitrary
+  Android intents.

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Axx Coded Home</title>
+  <style>
+    :root {
+      --accent: #ffffff;
+      --soft: rgba(255, 255, 255, 0.45);
+      --line: rgba(255, 255, 255, 0.18);
+      --pad: 28px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: transparent;
+      color: var(--accent);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) calc(var(--pad) + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .top { padding-top: 7vh; }
+
+    .time {
+      font-size: clamp(56px, 17vw, 112px);
+      font-weight: 200;
+      line-height: 0.9;
+      letter-spacing: -0.055em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-top: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    .meta .battery { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+    .apps {
+      display: flex;
+      flex-direction: column;
+      margin-top: auto;
+      margin-bottom: 10vh;
+    }
+
+    .app {
+      appearance: none;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      text-align: left;
+      padding: 13px 2px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .app:last-child { border-bottom: 1px solid var(--line); }
+    .app:active { opacity: 0.45; }
+
+    .hint {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--soft);
+      opacity: 0.55;
+    }
+
+    .hint strong { color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="top">
+    <div class="time" id="time">--:--</div>
+    <div class="meta">
+      <span id="date">Axx</span>
+      <span class="battery" id="battery"></span>
+    </div>
+  </main>
+
+  <section class="apps" id="apps" aria-label="Apps"></section>
+
+  <div class="hint">Swipe up for apps &nbsp;·&nbsp; <strong>Hold</strong> for settings</div>
+
+  <script id="config" type="application/json">
+    { "maxApps": 4, "showBattery": true, "doubleTapToLock": true }
+  </script>
+
+  <script>
+    (function () {
+      var config = JSON.parse(document.getElementById('config').textContent);
+      var time = document.getElementById('time');
+      var date = document.getElementById('date');
+      var battery = document.getElementById('battery');
+      var apps = document.getElementById('apps');
+
+      function render(state) {
+        time.textContent = state.time || '--:--';
+        date.textContent = state.date || 'Axx';
+        battery.textContent = config.showBattery && state.battery ? state.battery + '%' : '';
+        if (state.accent) {
+          document.documentElement.style.setProperty('--accent', state.accent);
+        }
+      }
+
+      Axx.watch(render, 1000);
+
+      Axx.apps().slice(0, config.maxApps).forEach(function (app) {
+        var button = document.createElement('button');
+        button.className = 'app';
+        button.type = 'button';
+        button.textContent = app.label;
+        button.addEventListener('click', function (event) {
+          event.stopPropagation();
+          Axx.launch(app.package);
+        });
+        apps.appendChild(button);
+      });
+
+      var pressTimer = null;
+      var longPressed = false;
+      var startX = 0;
+      var startY = 0;
+      var startAt = 0;
+      var lastTap = 0;
+
+      document.addEventListener('pointerdown', function (event) {
+        if (event.target.closest('button')) return;
+        longPressed = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        startAt = Date.now();
+        pressTimer = setTimeout(function () {
+          longPressed = true;
+          Axx.openSettings();
+        }, 550);
+      }, { passive: true });
+
+      document.addEventListener('pointermove', function (event) {
+        if (!pressTimer) return;
+        if (Math.abs(event.clientX - startX) > 12 || Math.abs(event.clientY - startY) > 12) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      }, { passive: true });
+
+      document.addEventListener('pointerup', function (event) {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+        if (longPressed || event.target.closest('button')) return;
+
+        var dx = event.clientX - startX;
+        var dy = event.clientY - startY;
+        if (Date.now() - startAt < 700 && dy < -70 && Math.abs(dy) > Math.abs(dx)) {
+          Axx.openApps();
+          return;
+        }
+
+        if (Math.abs(dx) < 16 && Math.abs(dy) < 16) {
+          var now = Date.now();
+          if (config.doubleTapToLock && now - lastTap < 320) {
+            lastTap = 0;
+            Axx.lock();
+          } else {
+            lastTap = now;
+          }
+        }
+      }, { passive: true });
+
+      document.addEventListener('pointercancel', function () {
+        if (pressTimer) clearTimeout(pressTimer);
+        pressTimer = null;
+      }, { passive: true });
+    })();
+  </script>
+</body>
+</html>

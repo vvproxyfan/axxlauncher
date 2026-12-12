@@ -1,0 +1,31 @@
+*.iml
+*.jks
+*.keystore
+.gradle
+/local.properties
+/.idea/*
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+**/build/
+/captures
+/app/release
+.externalNativeBuild
+.cxx
+google-services.json
+
+# Local test/build artifacts
+/dist/
+*.apk
+*.aab
+/logs.txt
+/references/
+/refs/
+
+# Upstream store/funding metadata, not used by this fork
+/fastlane/
+/.github/funding.yml

@@ -1,0 +1,21 @@
+AxxLauncher
+===========
+
+AxxLauncher is a modified fork of Olauncher.
+
+Olauncher
+  Copyright (C) Tanuj Notes
+  https://github.com/tanujnotes/Olauncher
+  Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+AxxLauncher modifications
+  Copyright (C) 2026 AxxLauncher contributors
+  Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Bundled fonts
+  Space Grotesk      - SIL Open Font License 1.1
+  DM Serif Display   - SIL Open Font License 1.1
+  Space Mono         - SIL Open Font License 1.1
+  Bebas Neue         - SIL Open Font License 1.1
+  Fraunces           - SIL Open Font License 1.1
+  License texts are in licenses/fonts/.
