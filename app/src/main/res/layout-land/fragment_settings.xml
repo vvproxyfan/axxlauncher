@@ -131,13 +131,13 @@
                     android:textColor="?attr/primaryColor" />
 
                 <TextView
-                    android:id="@+id/exportWidgetApi"
+                    android:id="@+id/exportHomeApi"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:paddingVertical="8dp"
-                    android:text="@string/export_widget_api"
+                    android:text="@string/export_home_api"
                     android:textColor="?attr/primaryColor" />
 
                 <FrameLayout

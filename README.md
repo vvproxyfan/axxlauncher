@@ -1,7 +1,12 @@
 # AxxLauncher
 
+**The launcher that feels rich!**
+
 A minimal, ad-free Android launcher built around a coded home screen. The home
 screen is a local HTML/CSS/JS canvas, powered by the small `Axx` JavaScript API.
+
+- [Download the latest debug build](https://github.com/vvproxyfan/axxlauncher/releases/latest)
+- [Project site](https://vvproxyfan.github.io/axxlauncher-site/)
 
 AxxLauncher is a modified fork of Olauncher. See [NOTICE](NOTICE) for upstream
 credit and license details.
@@ -12,7 +17,7 @@ credit and license details.
 - `Axx` API for device state, installed apps, launching apps, opening settings,
   locking the device, toasts, URLs, and persistent string data
 - App drawer, search, folders, clock styles, themes, and gesture controls
-- Local-only widget page: no network access from the coded home
+- Local-only page: no network access from the coded home
 - Android 7.0+ (`minSdk 24`), target SDK 36
 
 ## Build
@@ -34,9 +39,9 @@ use `app.axx.launcher`.
 
 ## Coded home docs
 
-- [Widget API documentation](https://vvproxyfan.github.io/axxlauncher-widget-api/)
+- [Coded Home API documentation](https://vvproxyfan.github.io/axxlauncher-widget-api/)
 - [Raw API.txt](https://vvproxyfan.github.io/axxlauncher-widget-api/API.txt)
-- [Widget API repository](https://github.com/vvproxyfan/axxlauncher-widget-api)
+- [Coded Home API repository](https://github.com/vvproxyfan/axxlauncher-widget-api)
 
 ## License and credits
 

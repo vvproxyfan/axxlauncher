@@ -86,7 +86,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private var dialog: OlDialog? = null
     private var pendingApiExport: String? = null
     private var apiExportContext: Context? = null
-    private val exportWidgetApi = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+    private val exportHomeApi = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val api = pendingApiExport
         val ctx = apiExportContext
         pendingApiExport = null
@@ -97,7 +97,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 output.write(api.toByteArray(Charsets.UTF_8))
                 output.flush()
             } ?: error("Unable to open destination")
-            ctx.showToast(R.string.widget_api_exported)
+            ctx.showToast(R.string.home_api_exported)
         }.onFailure {
             runCatching { ctx.contentResolver.delete(uri, null, null) }
             ctx.showToast(it.message ?: ctx.getString(R.string.coded_home_error))
@@ -168,7 +168,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.homeStyle -> showHomeStyleMenu(view)
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.editCodedHome -> showCodedHomeEditor()
-            R.id.exportWidgetApi -> prepareApiExport()
+            R.id.exportHomeApi -> prepareApiExport()
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.blackBackground -> toggleBlackBackground()
@@ -247,7 +247,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeStyle.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
         binding.editCodedHome.setOnClickListener(this)
-        binding.exportWidgetApi.setOnClickListener(this)
+        binding.exportHomeApi.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)
         binding.dailyWallpaper.setOnClickListener(this)
@@ -541,7 +541,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             .onSuccess { api ->
                 pendingApiExport = api
                 apiExportContext = context
-                exportWidgetApi.launch("Axx-Coded-Widget-API.txt")
+                exportHomeApi.launch("Axx-Coded-Home-API.txt")
             }
             .onFailure {
                 context.showToast(it.message ?: context.getString(R.string.coded_home_error))

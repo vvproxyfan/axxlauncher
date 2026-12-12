@@ -1,12 +1,12 @@
-AXX CODED HOME - WIDGET API
-==========================
+AXX CODED HOME API
+==================
 
 Axx coded home runs a local HTML/CSS/JavaScript canvas inside the launcher.
 There is no network access from the page. All files are served locally.
 
 Language choice
 ---------------
-HTML + CSS + JavaScript are the widget language because they are built into
+HTML + CSS + JavaScript are the page language because they are built into
 Android WebView and are easy for both people and AI tools to generate.
 JSON is supported as local data/config. Lua and Python are not bundled.
 
@@ -17,20 +17,20 @@ The editable file is:
     index.html
 
 It is stored in the app's private files folder. Use Settings > Edit coded
-home to edit it on-device. Settings > Export widget API writes this guide to a
-file you choose.
+home to edit it on-device. Settings > Export coded home API writes this guide
+to a file you choose.
 
 You may also add local assets such as:
 
     config.json
     style.css
-    widget.js
+    home.js
     images/background.png
 
 and load them with normal relative URLs, for example:
 
     <link rel="stylesheet" href="style.css">
-    <script src="widget.js"></script>
+    <script src="home.js"></script>
     <img src="images/background.png">
 
 Only files served from https://axx.local are allowed. External network
@@ -152,8 +152,8 @@ You can also load a separate JSON file:
     const response = await fetch('config.json');
     const config = await response.json();
 
-Widget examples
----------------
+Home screen examples
+--------------------
 Clock + date:
 
     Axx.watch(function (state) {
@@ -190,20 +190,20 @@ shows through. Set a background on body if you want a solid or custom color.
 
 Gestures
 --------
-Coded home receives raw touch/pointer events. The default widget implements:
+Coded home receives raw touch/pointer events. The default home screen implements:
 
     swipe up      -> Axx.openApps()
     long press    -> Axx.openSettings()
     double tap    -> Axx.lock() (if enabled)
 
-Keep those gestures in your own widget, or provide visible buttons, so you can
-always get back to apps and settings.
+Keep those gestures in your own home screen, or provide visible buttons, so
+you can always get back to apps and settings.
 
 AI prompt
 ---------
 Use this prompt with an AI assistant:
 
-    Build an Axx coded home widget as a single index.html file.
+    Build an Axx coded home screen as a single index.html file.
     It runs in Android WebView with a transparent background.
     Use only HTML, CSS, and the global Axx API:
     Axx.state(), Axx.watch(cb, ms), Axx.apps(), Axx.launch(pkg),

@@ -185,12 +185,12 @@
     <string name="home_style_something">Something</string>
     <string name="home_style_coded">Coded</string>
     <string name="edit_coded_home">Edit coded home</string>
-    <string name="export_widget_api">Export widget API</string>
+    <string name="export_home_api">Export coded home API</string>
     <string name="coded_home_editor">Coded home</string>
     <string name="coded_home_saved">Coded home saved</string>
     <string name="coded_home_reset">Coded home reset</string>
-    <string name="coded_home_error">Could not save the widget file</string>
-    <string name="widget_api_exported">Widget API exported</string>
+    <string name="coded_home_error">Could not save the coded home file</string>
+    <string name="home_api_exported">Coded home API exported</string>
     <string name="hey">Hey</string>
     <string name="new_year_wish">Here\'s to a year better than any before. Happy new year!</string>
     <string name="new_year_wish_1">It doesn’t matter how January went. You still have the rest of the year to do better than ever.</string>
