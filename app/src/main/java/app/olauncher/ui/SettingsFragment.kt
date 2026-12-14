@@ -20,6 +20,7 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -204,12 +205,51 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.twitter -> requireContext().openUrl(Constants.URL_TWITTER_TANUJ)
             R.id.github -> requireContext().openUrl(Constants.URL_OLAUNCHER_GITHUB)
             R.id.privacy -> requireContext().openUrl(Constants.URL_OLAUNCHER_PRIVACY)
+            R.id.ladybug -> releaseLadybug()
             R.id.footer -> {
                 requireContext().openUrl(
                     if (showPentastic) Constants.URL_PENTASTIC else Constants.URL_NTS
                 )
             }
         }
+    }
+
+    private fun releaseLadybug() {
+        val ladybug = binding.ladybug
+        if (!ladybug.isClickable) return
+
+        ladybug.isClickable = false
+        val direction = if (System.currentTimeMillis() % 2 == 0L) 1f else -1f
+
+        ladybug.animate()
+            .rotationBy(-9f)
+            .scaleX(0.72f)
+            .scaleY(1.1f)
+            .setDuration(90)
+            .withEndAction {
+                ladybug.animate()
+                    .rotationBy(17f)
+                    .scaleX(1.08f)
+                    .scaleY(0.92f)
+                    .setDuration(90)
+                    .withEndAction {
+                        ladybug.animate()
+                            .translationX(direction * 42.dpToPx())
+                            .translationY((-150).dpToPx().toFloat())
+                            .rotationBy(direction * 26f)
+                            .scaleX(0.3f)
+                            .scaleY(0.3f)
+                            .alpha(0f)
+                            .setDuration(720)
+                            .setInterpolator(AccelerateInterpolator(1.4f))
+                            .withEndAction {
+                                ladybug.visibility = View.INVISIBLE
+                            }
+                            .start()
+                    }
+                    .start()
+            }
+            .start()
     }
 
     override fun onLongClick(view: View): Boolean {
@@ -274,6 +314,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.twitter.setOnClickListener(this)
         binding.github.setOnClickListener(this)
         binding.privacy.setOnClickListener(this)
+        binding.ladybug.setOnClickListener(this)
         binding.footer.setOnClickListener(this)
 
         binding.dailyWallpaper.setOnLongClickListener(this)
