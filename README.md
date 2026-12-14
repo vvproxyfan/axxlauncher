@@ -7,6 +7,7 @@ screen is a local HTML/CSS/JS canvas, powered by the small `Axx` JavaScript API.
 
 - [Download the latest debug build](https://github.com/vvproxyfan/axxlauncher/releases/latest)
 - [Project site](https://vvproxyfan.github.io/axxlauncher-site/)
+- [Community coded homes](https://vvproxyfan.github.io/axxlauncher-homes/)
 
 AxxLauncher is a modified fork of Olauncher. See [NOTICE](NOTICE) for upstream
 credit and license details.
@@ -42,6 +43,12 @@ use `app.axx.launcher`.
 - [Coded Home API documentation](https://vvproxyfan.github.io/axxlauncher-widget-api/)
 - [Raw API.txt](https://vvproxyfan.github.io/axxlauncher-widget-api/API.txt)
 - [Coded Home API repository](https://github.com/vvproxyfan/axxlauncher-widget-api)
+
+## Community homes
+
+Browse, download, and share coded home screens in
+[Axx Homes](https://vvproxyfan.github.io/axxlauncher-homes/). Each home is a
+single HTML file you can paste into the launcher.
 
 ## License and credits
 
