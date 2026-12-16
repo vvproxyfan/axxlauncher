@@ -14,11 +14,10 @@ credit and license details.
 
 ## Features
 
-- Coded home screen with HTML, CSS, and JavaScript
+- Coded home screen with HTML, CSS, and JavaScript, with HTTP/HTTPS API access
 - `Axx` API for device state, installed apps, launching apps, opening settings,
   locking the device, toasts, URLs, and persistent string data
 - App drawer, search, folders, clock styles, themes, and gesture controls
-- Local-only page: no network access from the coded home
 - Android 7.0+ (`minSdk 24`), target SDK 36
 
 ## Build

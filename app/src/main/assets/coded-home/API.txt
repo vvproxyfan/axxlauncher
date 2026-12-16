@@ -2,7 +2,8 @@ AXX CODED HOME API
 ==================
 
 Axx coded home runs a local HTML/CSS/JavaScript canvas inside the launcher.
-There is no network access from the page. All files are served locally.
+Local files are served from https://axx.local, and pages can fetch external
+HTTP/HTTPS APIs with fetch() or XMLHttpRequest.
 
 Language choice
 ---------------
@@ -33,8 +34,9 @@ and load them with normal relative URLs, for example:
     <script src="home.js"></script>
     <img src="images/background.png">
 
-Only files served from https://axx.local are allowed. External network
-requests are blocked. Use Axx.openUrl() to open a link in the browser.
+Local files are served from https://axx.local. External http:// and https://
+requests are allowed, so pages can load public APIs. Use HTTPS when possible.
+Use Axx.openUrl() to open a link in the system browser.
 
 Quick start
 -----------
@@ -170,6 +172,21 @@ App shortcuts:
       document.body.appendChild(button);
     });
 
+Network and APIs
+----------------
+Use fetch() or XMLHttpRequest for HTTP and HTTPS requests. The page origin is
+https://axx.local, so external APIs must allow cross-origin (CORS) requests.
+Prefer HTTPS; plain HTTP is also allowed.
+
+Bitcoin price example:
+
+    fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd')
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        document.querySelector('#btc').textContent = '$' + data.bitcoin.usd;
+      })
+      .catch(function (error) { console.error(error); });
+
 Persistent counter:
 
     let count = Number(Axx.data.get('counter') || 0);
@@ -209,12 +226,14 @@ Use this prompt with an AI assistant:
     Axx.state(), Axx.watch(cb, ms), Axx.apps(), Axx.launch(pkg),
     Axx.openApps(), Axx.openSettings(), Axx.lock(), Axx.toast(msg),
     Axx.openUrl(url), Axx.data.get(key), Axx.data.set(key, value).
-    Do not use network requests. Keep touch gestures for opening apps and
-    settings. Return only the complete index.html.
+    You may use fetch() or XMLHttpRequest for public HTTP/HTTPS APIs.
+    Keep touch gestures for opening apps and settings. Return only the complete
+    index.html.
 
 Security and limits
 -------------------
-- The page is local only and cannot make network requests.
+- Coded home can make outbound HTTP/HTTPS requests to APIs. External APIs must
+  allow CORS from https://axx.local. Do not put private API keys in a home.
 - Axx.launch() only launches apps that have a normal launcher intent.
 - Axx.openUrl() only accepts http and https.
 - Axx.data stores small strings in the app's private preferences.

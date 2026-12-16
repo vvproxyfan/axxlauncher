@@ -41,7 +41,7 @@ class CodedHomeController(
             builtInZoomControls = false
             displayZoomControls = false
             cacheMode = WebSettings.LOAD_NO_CACHE
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             mediaPlaybackRequiresUserGesture = true
         }
         webView.addJavascriptInterface(bridge, "AxxNative")
@@ -73,8 +73,10 @@ class CodedHomeController(
     private inner class LocalClient : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val uri = request.url
-            if (uri.host != HOST) return blocked()
-            return serve(uri)
+            if (uri.host == HOST) return serve(uri)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme == "http" || scheme == "https") return null
+            return blocked()
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
