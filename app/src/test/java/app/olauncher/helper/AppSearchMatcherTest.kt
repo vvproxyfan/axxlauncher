@@ -1,5 +1,6 @@
 package app.olauncher.helper
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,5 +54,25 @@ class AppSearchMatcherTest {
         // A query of only separator characters normalizes to an empty string,
         // which must not vacuously match every label via the fallback path.
         assertFalse(appLabelMatches("Camera", "---"))
+    }
+
+    @Test
+    fun `prefix matches rank ahead of substring matches`() {
+        assertEquals(0, appLabelSearchRank("Opera", "Op"))
+        assertEquals(2, appLabelSearchRank("Shop", "Op"))
+        assertEquals(
+            listOf("Opera", "Shop", "Photoshop"),
+            listOf("Shop", "Photoshop", "Opera").sortedBy { appLabelSearchRank(it, "Op") }
+        )
+    }
+
+    @Test
+    fun `normalized prefixes also rank ahead of normalized substrings`() {
+        assertEquals(1, appLabelSearchRank("Google Maps", "googlemaps"))
+        assertEquals(3, appLabelSearchRank("My Google Maps Archive", "googlemaps"))
+        assertTrue(
+            appLabelSearchRank("Google Maps", "googlemaps") <
+                appLabelSearchRank("My Google Maps Archive", "googlemaps")
+        )
     }
 }
