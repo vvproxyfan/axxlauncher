@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -73,6 +74,7 @@ import app.olauncher.ui.coded.CodedHomeStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.random.Random
 
 class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -231,6 +233,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         if (!ladybug.isClickable) return
 
         ladybug.isClickable = false
+        if (Random.nextBoolean()) playLadybugFart()
         val direction = if (System.currentTimeMillis() % 2 == 0L) 1f else -1f
 
         ladybug.animate()
@@ -262,6 +265,19 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                     .start()
             }
             .start()
+    }
+
+    private fun playLadybugFart() {
+        val ctx = context?.applicationContext ?: return
+        runCatching {
+            val player = MediaPlayer.create(ctx, R.raw.ladybug_fart) ?: return
+            player.setOnCompletionListener { it.release() }
+            player.setOnErrorListener { mp, _, _ ->
+                mp.release()
+                true
+            }
+            player.start()
+        }
     }
 
     override fun onLongClick(view: View): Boolean {
