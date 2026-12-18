@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Axx Three.js Demo</title>
+  <style>
+    :root {
+      --accent: var(--axx-accent, #ffffff);
+      --soft: color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      color: var(--accent);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .hud {
+      position: fixed;
+      inset: calc(22px + env(safe-area-inset-top)) 28px auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .time {
+      font-size: 42px;
+      font-weight: 200;
+      line-height: 1;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .label, .hint {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    .hint {
+      position: fixed;
+      inset: auto 28px calc(24px + env(safe-area-inset-bottom));
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hint strong { color: var(--accent); font-weight: 600; }
+
+    .error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="hud">
+    <div class="time" id="time">--:--</div>
+    <div class="label">sample.glb</div>
+  </div>
+
+  <div class="hint">Swipe up for apps &nbsp;·&nbsp; <strong>Hold</strong> for settings</div>
+  <div class="error" id="error">WebGL is not available</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    var canvas = document.getElementById('scene');
+    var renderer;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    } catch (error) {
+      document.getElementById('error').style.display = 'flex';
+    }
+
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      camera.position.set(0, 0.1, 4.4);
+
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.2));
+
+      var key = new THREE.DirectionalLight(0xffffff, 3.0);
+      key.position.set(3, 4, 5);
+      scene.add(key);
+
+      var rim = new THREE.DirectionalLight(0xffffff, 1.6);
+      rim.position.set(-4, -1, -3);
+      scene.add(rim);
+
+      var pivot = new THREE.Group();
+      scene.add(pivot);
+
+      function fitModel(object) {
+        var box = new THREE.Box3().setFromObject(object);
+        var size = box.getSize(new THREE.Vector3());
+        var center = box.getCenter(new THREE.Vector3());
+        object.position.sub(center);
+        var wrapper = new THREE.Group();
+        wrapper.add(object);
+        wrapper.scale.setScalar(2.7 / Math.max(size.x, size.y, size.z, 0.001));
+        pivot.add(wrapper);
+      }
+
+      function fallbackModel() {
+        var material = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          metalness: 0.18,
+          roughness: 0.32,
+          wireframe: true
+        });
+        return new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), material);
+      }
+
+      new GLTFLoader().load(
+        './sample.glb',
+        function (gltf) { fitModel(gltf.scene); },
+        undefined,
+        function () { fitModel(fallbackModel()); }
+      );
+
+      function resize() {
+        var width = window.innerWidth;
+        var height = window.innerHeight;
+        renderer.setSize(width, height, false);
+        camera.aspect = width / Math.max(height, 1);
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      renderer.setAnimationLoop(function (time) {
+        pivot.rotation.y = time * 0.00028;
+        pivot.rotation.x = -0.18 + Math.sin(time * 0.0005) * 0.08;
+        renderer.render(scene, camera);
+      });
+    }
+
+    var time = document.getElementById('time');
+
+    function renderState(state) {
+      time.textContent = state.time || '--:--';
+    }
+
+    if (window.Axx) {
+      Axx.watch(renderState, 1000);
+    }
+
+    var pressTimer = null;
+    var longPressed = false;
+    var startX = 0;
+    var startY = 0;
+    var startAt = 0;
+    var lastTap = 0;
+    var doubleTapToLock = true;
+
+    document.addEventListener('pointerdown', function (event) {
+      longPressed = false;
+      startX = event.clientX;
+      startY = event.clientY;
+      startAt = Date.now();
+      pressTimer = setTimeout(function () {
+        longPressed = true;
+        if (window.Axx) Axx.openSettings();
+      }, 550);
+    }, { passive: true });
+
+    document.addEventListener('pointermove', function (event) {
+      if (!pressTimer) return;
+      if (Math.abs(event.clientX - startX) > 12 || Math.abs(event.clientY - startY) > 12) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerup', function (event) {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+      if (longPressed || !window.Axx) return;
+
+      var dx = event.clientX - startX;
+      var dy = event.clientY - startY;
+
+      if (Date.now() - startAt < 700 && dy < -70 && Math.abs(dy) > Math.abs(dx)) {
+        Axx.openApps();
+        return;
+      }
+
+      if (Math.abs(dx) < 16 && Math.abs(dy) < 16) {
+        var now = Date.now();
+        if (doubleTapToLock && now - lastTap < 320) {
+          lastTap = 0;
+          Axx.lock();
+        } else {
+          lastTap = now;
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointercancel', function () {
+      if (pressTimer) clearTimeout(pressTimer);
+      pressTimer = null;
+    }, { passive: true });
+  </script>
+</body>
+</html>

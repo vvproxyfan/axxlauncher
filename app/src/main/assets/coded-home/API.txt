@@ -18,8 +18,10 @@ The editable file is:
     index.html
 
 It is stored in the app's private files folder. Use Settings > Edit coded
-home to edit it on-device. Settings > Export coded home API writes this guide
-to a file you choose.
+home to edit it on-device. Use Settings > Import coded home (.html) to replace
+it with a complete HTML page from device storage; the previous page is kept as
+index.html.bak. Settings > Export coded home API writes this guide to a file
+you choose.
 
 You may also add local assets such as:
 
@@ -200,6 +202,81 @@ Persistent counter:
     };
     renderCount();
 
+3D models with Three.js
+-----------------------
+Three.js r187 and GLTFLoader are bundled locally in the APK, so they work
+offline without a CDN:
+
+    vendor/three/three.module.js
+    vendor/three/three.core.js
+    vendor/three/addons/loaders/GLTFLoader.js
+    vendor/three/addons/utils/BufferGeometryUtils.js
+    vendor/three/addons/utils/SkeletonUtils.js
+    vendor/three/LICENSE
+
+A small sample model is included at sample.glb, and a complete working example
+is in three-demo.html. Use this import map before your module script:
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/addons/"
+        }
+      }
+    </script>
+
+Then render a model on a transparent canvas:
+
+    <canvas id="scene"></canvas>
+    <script type="module">
+      import * as THREE from 'three';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById('scene'),
+        alpha: true,
+        antialias: true
+      });
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setSize(innerWidth, innerHeight, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+      camera.position.set(0, 0.2, 4.2);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.2));
+
+      const light = new THREE.DirectionalLight(0xffffff, 3);
+      light.position.set(3, 4, 5);
+      scene.add(light);
+
+      new GLTFLoader().load('sample.glb', function (gltf) {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+
+        model.position.sub(center);
+        const group = new THREE.Group();
+        group.add(model);
+        group.scale.setScalar(2.6 / Math.max(size.x, size.y, size.z, 0.001));
+        scene.add(group);
+
+        renderer.setAnimationLoop(function (time) {
+          group.rotation.y = time * 0.0003;
+          renderer.render(scene, camera);
+        });
+      });
+    </script>
+
+GLTFLoader supports standard .glb and .gltf files, including animations and
+PBR materials. Draco, KTX2, and Meshopt compressed models need extra decoders
+that are not bundled. Loading models from an external URL requires CORS and
+HTTPS. Keep the launcher gestures (swipe up, long press, double tap) active
+above the canvas.
+
+
 Background wallpaper
 --------------------
 The page background is transparent by default, so the launcher wallpaper
@@ -222,11 +299,13 @@ Use this prompt with an AI assistant:
 
     Build an Axx coded home screen as a single index.html file.
     It runs in Android WebView with a transparent background.
-    Use only HTML, CSS, and the global Axx API:
+    Use only HTML, CSS, JavaScript, and the global Axx API:
     Axx.state(), Axx.watch(cb, ms), Axx.apps(), Axx.launch(pkg),
     Axx.openApps(), Axx.openSettings(), Axx.lock(), Axx.toast(msg),
     Axx.openUrl(url), Axx.data.get(key), Axx.data.set(key, value).
     You may use fetch() or XMLHttpRequest for public HTTP/HTTPS APIs.
+    Three.js r187 and GLTFLoader are bundled locally under vendor/three;
+    use an import map and load .glb or .gltf models with GLTFLoader.
     Keep touch gestures for opening apps and settings. Return only the complete
     index.html.
 

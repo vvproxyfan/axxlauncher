@@ -183,6 +183,11 @@ class CodedHomeController(
         "woff" -> "font/woff"
         "woff2" -> "font/woff2"
         "ttf" -> "font/ttf"
+        "glb" -> "model/gltf-binary"
+        "gltf" -> "model/gltf+json"
+        "bin" -> "application/octet-stream"
+        "ktx2" -> "image/ktx2"
+        "hdr" -> "image/vnd.radiance"
         else -> "application/octet-stream"
     }
 

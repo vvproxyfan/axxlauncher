@@ -104,6 +104,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             ctx.showToast(it.message ?: ctx.getString(R.string.coded_home_error))
         }
     }
+    private val importCodedHome = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context?.applicationContext ?: return@registerForActivityResult
+        runCatching {
+            CodedHomeStore.importHtml(ctx, uri)
+        }.onSuccess { name ->
+            ctx.showToast(ctx.getString(R.string.coded_home_imported, name))
+        }.onFailure {
+            ctx.showToast(it.message ?: ctx.getString(R.string.coded_home_error))
+        }
+    }
 
     companion object {
         private const val CLOCK_FONT_MENU_BASE = 2000
@@ -169,6 +180,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.homeStyle -> showHomeStyleMenu(view)
             R.id.homeAppsNum -> showHomeAppsNumMenu(view)
             R.id.editCodedHome -> showCodedHomeEditor()
+            R.id.importCodedHome -> importCodedHome.launch(arrayOf("*/*"))
             R.id.exportHomeApi -> prepareApiExport()
             R.id.dailyWallpaperUrl -> requireContext().openUrl(prefs.dailyWallpaperUrl)
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
@@ -287,6 +299,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeStyle.setOnClickListener(this)
         binding.homeAppsNum.setOnClickListener(this)
         binding.editCodedHome.setOnClickListener(this)
+        binding.importCodedHome.setOnClickListener(this)
         binding.exportHomeApi.setOnClickListener(this)
         binding.screenTimeOnOff.setOnClickListener(this)
         binding.dailyWallpaperUrl.setOnClickListener(this)

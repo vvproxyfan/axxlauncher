@@ -131,6 +131,16 @@
                     android:textColor="?attr/primaryColor" />
 
                 <TextView
+                    android:id="@+id/importCodedHome"
+                    style="@style/TextSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:paddingVertical="8dp"
+                    android:text="@string/import_coded_home"
+                    android:textColor="?attr/primaryColor" />
+
+                <TextView
                     android:id="@+id/exportHomeApi"
                     style="@style/TextSmall"
                     android:layout_width="wrap_content"

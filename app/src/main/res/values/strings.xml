@@ -186,6 +186,11 @@
     <string name="home_style_something">Something</string>
     <string name="home_style_coded">Coded</string>
     <string name="edit_coded_home">Edit coded home</string>
+    <string name="import_coded_home">Import coded home (.html)</string>
+    <string name="coded_home_imported">Imported %1$s</string>
+    <string name="coded_home_html_only">Choose an HTML file</string>
+    <string name="coded_home_empty">The HTML file is empty</string>
+    <string name="coded_home_invalid">That file does not look like an HTML page</string>
     <string name="export_home_api">Export coded home API</string>
     <string name="coded_home_editor">Coded home</string>
     <string name="coded_home_saved">Coded home saved</string>
