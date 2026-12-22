@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -19,10 +21,18 @@ import java.io.InputStream
 class CodedHomeController(
     private val context: Context,
     private val webView: WebView,
-    callbacks: CodedHomeBridge.Callbacks,
+    private val callbacks: CodedHomeBridge.Callbacks,
 ) {
     private val bridge = CodedHomeBridge(context, callbacks)
     private var lastLoadedAt = 0L
+    private var threeFingerHoldPending = false
+    private var threeFingerHoldTriggered = false
+    private val openSettingsOnThreeFingerHold = Runnable {
+        threeFingerHoldPending = false
+        threeFingerHoldTriggered = true
+        webView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        callbacks.openSettings()
+    }
 
     init {
         CodedHomeStore.ensureSeeded(context)
@@ -46,12 +56,19 @@ class CodedHomeController(
         }
         webView.addJavascriptInterface(bridge, "AxxNative")
         webView.webViewClient = LocalClient()
+        webView.setOnTouchListener { _, event ->
+            handleThreeFingerHold(event)
+            false
+        }
         load()
     }
 
     fun resume() = webView.onResume()
 
-    fun pause() = webView.onPause()
+    fun pause() {
+        cancelThreeFingerHold()
+        webView.onPause()
+    }
 
     fun reloadIfChanged() {
         val modified = CodedHomeStore.indexFile(context).lastModified()
@@ -59,10 +76,41 @@ class CodedHomeController(
     }
 
     fun destroy() {
+        cancelThreeFingerHold()
+        webView.setOnTouchListener(null)
         webView.stopLoading()
         webView.removeJavascriptInterface("AxxNative")
         webView.webViewClient = WebViewClient()
         webView.destroy()
+    }
+
+    private fun handleThreeFingerHold(event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                threeFingerHoldTriggered = false
+                trackThreeFingerHold(event.pointerCount)
+            }
+            MotionEvent.ACTION_POINTER_DOWN,
+            MotionEvent.ACTION_MOVE -> trackThreeFingerHold(event.pointerCount)
+            MotionEvent.ACTION_POINTER_UP -> trackThreeFingerHold(event.pointerCount - 1)
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> cancelThreeFingerHold()
+        }
+    }
+
+    private fun trackThreeFingerHold(pointerCount: Int) {
+        if (pointerCount < 3) {
+            cancelThreeFingerHold()
+            return
+        }
+        if (threeFingerHoldPending || threeFingerHoldTriggered) return
+        threeFingerHoldPending = true
+        webView.postDelayed(openSettingsOnThreeFingerHold, THREE_FINGER_HOLD_MS)
+    }
+
+    private fun cancelThreeFingerHold() {
+        threeFingerHoldPending = false
+        webView.removeCallbacks(openSettingsOnThreeFingerHold)
     }
 
     private fun load() {
@@ -193,6 +241,7 @@ class CodedHomeController(
 
     companion object {
         private const val HOST = "axx.local"
+        private const val THREE_FINGER_HOLD_MS = 1_200L
 
         private val API_WRAPPER = """
             (function () {
