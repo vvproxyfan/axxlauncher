@@ -32,6 +32,8 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+private const val CRAZY_JUMP_DURATION = 0.24f
+
 /**
  * The playful Axx clock.
  *
@@ -48,16 +50,20 @@ class AxxClockView @JvmOverloads constructor(
 
     enum class Mode {
         ANALOG, SPINNING, LATE, CASINO, ROUND, RAIL, ROMAN, ASTRAL, VFD, MAGIC,
-        ECLIPSE, WRIST, CUSHION, FANGS,
+        ECLIPSE, WRIST, CUSHION, FANGS, CRAZY_HOURS,
     }
 
     var mode: Mode = Mode.LATE
         set(value) {
             field = value
             lastTimeText = ""
+            if (value == Mode.CRAZY_HOURS) {
+                crazyHourInitialized = false
+                crazyJumping = false
+            }
             when (value) {
                 Mode.ANALOG, Mode.CASINO, Mode.RAIL, Mode.ROMAN, Mode.ASTRAL,
-                Mode.ECLIPSE, Mode.CUSHION, Mode.FANGS,
+                Mode.ECLIPSE, Mode.CUSHION, Mode.FANGS, Mode.CRAZY_HOURS,
                 -> updateAnalogAngles()
                 else -> Unit
             }
@@ -211,6 +217,14 @@ class AxxClockView @JvmOverloads constructor(
     private var secondAngle = 0f
     private var lastTimeText = ""
     private var lastSecond = -1L
+
+    private var currentHour = 12
+    private var currentMinute = 0
+    private var crazyHourInitialized = false
+    private var crazyHourTargetAngle = 0f
+    private var crazyJumpFromAngle = 0f
+    private var crazyJumpElapsed = 0f
+    private var crazyJumping = false
 
     private var ballAngle = 0f
     private var casinoSpinning = false
@@ -367,6 +381,7 @@ class AxxClockView @JvmOverloads constructor(
             Mode.ANALOG, Mode.ROUND, Mode.RAIL, Mode.ROMAN, Mode.ASTRAL, Mode.VFD,
             Mode.ECLIPSE, Mode.WRIST, Mode.CUSHION, Mode.FANGS,
             -> 900_000_000L
+            Mode.CRAZY_HOURS -> if (crazyJumping) 16_666_666L else 900_000_000L
             Mode.MAGIC -> if (magicFortune != null) 33_000_000L else 900_000_000L
             else -> 33_000_000L
         }
@@ -394,7 +409,8 @@ class AxxClockView @JvmOverloads constructor(
             }
             if (mode == Mode.ANALOG || mode == Mode.CASINO ||
                 mode == Mode.RAIL || mode == Mode.ROMAN || mode == Mode.ASTRAL ||
-                mode == Mode.ECLIPSE || mode == Mode.CUSHION || mode == Mode.FANGS
+                mode == Mode.ECLIPSE || mode == Mode.CUSHION || mode == Mode.FANGS ||
+                mode == Mode.CRAZY_HOURS
             ) updateAnalogAngles()
         }
 
@@ -402,6 +418,8 @@ class AxxClockView @JvmOverloads constructor(
             Mode.ANALOG, Mode.ROUND, Mode.CASINO, Mode.RAIL, Mode.ROMAN, Mode.ASTRAL,
             Mode.VFD, Mode.MAGIC, Mode.ECLIPSE, Mode.WRIST, Mode.CUSHION, Mode.FANGS,
             -> Unit
+
+            Mode.CRAZY_HOURS -> updateCrazyJump(dt)
 
             Mode.SPINNING -> {
                 hourAngle = wrap(hourAngle + dt * 42f)
@@ -429,7 +447,29 @@ class AxxClockView @JvmOverloads constructor(
         val hour = calendar.get(Calendar.HOUR) % 12
         val minute = calendar.get(Calendar.MINUTE)
         val second = calendar.get(Calendar.SECOND)
-        hourAngle = (hour + minute / 60f) * 30f
+        currentMinute = minute
+
+        if (mode == Mode.CRAZY_HOURS) {
+            val hourLabel = if (hour == 0) 12 else hour
+            currentHour = hourLabel
+            val target = CrazyHoursDial.angleForHour(hourLabel)
+            if (!crazyHourInitialized || previewMode) {
+                crazyHourInitialized = true
+                crazyHourTargetAngle = target
+                crazyJumping = false
+                hourAngle = target
+            } else if (target != crazyHourTargetAngle) {
+                crazyJumpFromAngle = hourAngle
+                crazyHourTargetAngle = target
+                crazyJumpElapsed = 0f
+                crazyJumping = true
+            } else if (!crazyJumping) {
+                hourAngle = target
+            }
+        } else {
+            hourAngle = (hour + minute / 60f) * 30f
+        }
+
         minuteAngle = (minute + second / 60f) * 6f
         secondAngle = second * 6f
 
@@ -437,6 +477,22 @@ class AxxClockView @JvmOverloads constructor(
             casinoResultMinute = minute
             casinoPocket = minute % casinoNumbers.size
             casinoOutcomeColor = pocketColor(casinoPocket)
+        }
+    }
+
+    private fun updateCrazyJump(dt: Float) {
+        if (!crazyJumping) return
+        crazyJumpElapsed += dt
+        val progress = (crazyJumpElapsed / CRAZY_JUMP_DURATION).coerceIn(0f, 1f)
+        val delta = (crazyHourTargetAngle - crazyJumpFromAngle + 360f) % 360f
+        val t = progress - 1f
+        val c1 = 1.70158f
+        val c3 = c1 + 1f
+        val eased = 1f + c3 * t * t * t + c1 * t * t
+        hourAngle = wrap(crazyJumpFromAngle + delta * eased)
+        if (progress >= 1f) {
+            crazyJumping = false
+            hourAngle = crazyHourTargetAngle
         }
     }
 
@@ -717,6 +773,10 @@ class AxxClockView @JvmOverloads constructor(
         }
         if (mode == Mode.FANGS) {
             drawFangs(canvas)
+            return
+        }
+        if (mode == Mode.CRAZY_HOURS) {
+            drawCrazyHours(canvas)
             return
         }
 
@@ -2343,6 +2403,189 @@ class AxxClockView @JvmOverloads constructor(
         ballPaint.color = Color.WHITE
         ballPaint.alpha = alpha
         canvas.drawCircle(x, y, size * 0.22f, ballPaint)
+    }
+
+    private fun drawCrazyHours(canvas: Canvas) {
+        val cx = width / 2f
+        val shortSide = min(width, height).toFloat()
+        val radius = (shortSide * 0.32f * sizeScale)
+            .coerceAtMost(shortSide * 0.35f)
+            .coerceAtLeast(dp(26f))
+        val cy = height / 2f - maxOf(dp(3f), radius * 0.06f)
+
+        ringPaint.style = Paint.Style.STROKE
+        ringPaint.strokeCap = Paint.Cap.ROUND
+        ringPaint.color = accentColor
+        ringPaint.alpha = 55
+        ringPaint.strokeWidth = dp(1.2f)
+        canvas.drawCircle(cx, cy, radius, ringPaint)
+        ringPaint.alpha = 24
+        ringPaint.strokeWidth = dp(0.8f)
+        canvas.drawCircle(cx, cy, radius * 0.95f, ringPaint)
+
+        tickPaint.style = Paint.Style.STROKE
+        tickPaint.strokeCap = Paint.Cap.BUTT
+        tickPaint.color = accentColor
+        for (i in 0 until 60) {
+            val rad = Math.toRadians((i * 6 - 90).toDouble())
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            val major = i % 5 == 0
+            tickPaint.alpha = if (major) 185 else 70
+            tickPaint.strokeWidth = if (major) dp(1.25f) else dp(0.6f)
+            canvas.drawLine(
+                cx + dx * radius * 0.925f,
+                cy + dy * radius * 0.925f,
+                cx + dx * radius * if (major) 0.865f else 0.895f,
+                cy + dy * radius * if (major) 0.865f else 0.895f,
+                tickPaint,
+            )
+        }
+
+        val numeralRadius = radius * 0.72f
+        val numeralSize = radius * 0.245f
+        val boldTypeface = Typeface.create(clockTypeface, Typeface.BOLD)
+        val targetPosition = CrazyHoursDial.dialNumbers.indexOf(currentHour)
+        if (targetPosition >= 0) {
+            val rad = Math.toRadians((targetPosition * 30 - 90).toDouble())
+            val tx = cx + cos(rad).toFloat() * numeralRadius
+            val ty = cy + sin(rad).toFloat() * numeralRadius
+            ballPaint.shader = null
+            ballPaint.style = Paint.Style.FILL
+            ballPaint.color = accentColor
+            ballPaint.alpha = 28
+            canvas.drawCircle(tx, ty, radius * 0.17f, ballPaint)
+            ringPaint.color = accentColor
+            ringPaint.alpha = 90
+            ringPaint.strokeWidth = dp(1f)
+            canvas.drawCircle(tx, ty, radius * 0.17f, ringPaint)
+        }
+
+        digitPaint.typeface = boldTypeface
+        digitPaint.textAlign = Paint.Align.CENTER
+        digitPaint.style = Paint.Style.FILL
+        digitPaint.strokeWidth = 0f
+        digitPaint.textSize = numeralSize
+        digitPaint.color = accentColor
+        val numeralMetrics = digitPaint.fontMetrics
+        val numeralYOffset = -(numeralMetrics.ascent + numeralMetrics.descent) / 2f
+        for (position in 0 until 12) {
+            val rad = Math.toRadians((position * 30 - 90).toDouble())
+            digitPaint.alpha = if (position == targetPosition) 255 else 210
+            canvas.drawText(
+                CrazyHoursDial.dialNumbers[position].toString(),
+                cx + cos(rad).toFloat() * numeralRadius,
+                cy + sin(rad).toFloat() * numeralRadius + numeralYOffset,
+                digitPaint,
+            )
+        }
+
+        val readoutSize = maxOf(radius * 0.21f, dp(7f))
+        val readoutBaseline = cy + radius +
+            maxOf(dp(7f), readoutSize * 0.5f) + readoutSize * 0.55f
+        val minuteText = currentMinute.toString().padStart(2, '0')
+        digitPaint.typeface = boldTypeface
+        digitPaint.textAlign = Paint.Align.LEFT
+        digitPaint.textSize = readoutSize
+        digitPaint.color = accentColor
+        digitPaint.alpha = 240
+        val digitWidth = digitPaint.measureText(minuteText)
+        tinyPaint.typeface = clockTypeface
+        tinyPaint.textAlign = Paint.Align.LEFT
+        tinyPaint.style = Paint.Style.FILL
+        tinyPaint.textSize = readoutSize * 0.55f
+        tinyPaint.color = accentColor
+        tinyPaint.alpha = 165
+        val labelText = "MIN"
+        val labelWidth = tinyPaint.measureText(labelText)
+        val readoutGap = dp(4f)
+        val readoutLeft = cx - (digitWidth + readoutGap + labelWidth) / 2f
+        canvas.drawText(minuteText, readoutLeft, readoutBaseline, digitPaint)
+        canvas.drawText(
+            labelText,
+            readoutLeft + digitWidth + readoutGap,
+            readoutBaseline,
+            tinyPaint,
+        )
+
+        val hourWidth = maxOf(radius * 0.105f, dp(3f))
+        val minuteHandWidth = maxOf(radius * 0.075f, dp(2.2f))
+        drawCrazyHand(
+            canvas,
+            cx,
+            cy,
+            hourAngle,
+            radius * 0.64f,
+            hourWidth,
+            radius * 0.11f,
+            accentColor,
+            245,
+        )
+        drawCrazyHand(
+            canvas,
+            cx,
+            cy,
+            minuteAngle,
+            radius * 0.92f,
+            minuteHandWidth,
+            radius * 0.14f,
+            accentColor,
+            225,
+        )
+
+        if (showSeconds) {
+            val secondLength = radius * 0.98f
+            val rad = Math.toRadians((secondAngle - 90).toDouble())
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            handPaint.shader = null
+            handPaint.style = Paint.Style.STROKE
+            handPaint.strokeCap = Paint.Cap.ROUND
+            handPaint.color = accentColor
+            handPaint.alpha = 160
+            handPaint.strokeWidth = dp(1f)
+            canvas.drawLine(cx, cy, cx + dx * secondLength, cy + dy * secondLength, handPaint)
+            canvas.drawLine(cx, cy, cx - dx * radius * 0.16f, cy - dy * radius * 0.16f, handPaint)
+        }
+
+        ballPaint.shader = null
+        ballPaint.style = Paint.Style.FILL
+        ballPaint.color = accentColor
+        ballPaint.alpha = 240
+        canvas.drawCircle(cx, cy, maxOf(radius * 0.085f, dp(2.3f)), ballPaint)
+        ringPaint.color = accentColor
+        ringPaint.alpha = 125
+        ringPaint.strokeWidth = dp(1f)
+        canvas.drawCircle(cx, cy, maxOf(radius * 0.145f, dp(4f)), ringPaint)
+    }
+
+    private fun drawCrazyHand(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        angle: Float,
+        length: Float,
+        width: Float,
+        tail: Float,
+        color: Int,
+        alpha: Int,
+    ) {
+        val path = Path().apply {
+            moveTo(cx, cy - length)
+            lineTo(cx + width * 0.50f, cy - length * 0.72f)
+            lineTo(cx + width * 0.35f, cy + tail)
+            lineTo(cx - width * 0.35f, cy + tail)
+            lineTo(cx - width * 0.50f, cy - length * 0.72f)
+            close()
+        }
+        val save = canvas.save()
+        canvas.rotate(angle, cx, cy)
+        ballPaint.shader = null
+        ballPaint.style = Paint.Style.FILL
+        ballPaint.color = color
+        ballPaint.alpha = alpha
+        canvas.drawPath(path, ballPaint)
+        canvas.restoreToCount(save)
     }
 
     private data class Quad(val x: Float, val y: Float, val dx: Float, val dy: Float)

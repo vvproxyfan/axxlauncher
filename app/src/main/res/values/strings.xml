@@ -230,6 +230,7 @@
     <string name="clock_style_wrist">Wrist iPod</string>
     <string name="clock_style_cushion">Turquoise cushion</string>
     <string name="clock_style_fangs">Diamond fangs</string>
+    <string name="clock_style_crazy_hours">Crazy hours</string>
     <string name="clock_picker_hint">Pick a dial. Tap a preview to switch.</string>
     <string name="media_access_title">Now playing access</string>
     <string name="media_access_message">Allow notification access so the Wrist iPod clock can show the song you are listening to.</string>
@@ -260,4 +261,5 @@
     <string name="clock_desc_wrist">Wrist iPod clock</string>
     <string name="clock_desc_cushion">Turquoise cushion watch</string>
     <string name="clock_desc_fangs">Silver diamond fang clock</string>
+    <string name="clock_desc_crazy_hours">Scrambled numeral clock with a jumping hour hand</string>
 </resources>

@@ -645,6 +645,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             ClockStyle.WRIST -> R.string.clock_style_wrist
             ClockStyle.CUSHION -> R.string.clock_style_cushion
             ClockStyle.FANGS -> R.string.clock_style_fangs
+            ClockStyle.CRAZY_HOURS -> R.string.clock_style_crazy_hours
         }
     )
 
@@ -811,6 +812,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         ClockStyle.WRIST -> AxxClockView.Mode.WRIST
         ClockStyle.CUSHION -> AxxClockView.Mode.CUSHION
         ClockStyle.FANGS -> AxxClockView.Mode.FANGS
+        ClockStyle.CRAZY_HOURS -> AxxClockView.Mode.CRAZY_HOURS
         ClockStyle.DIGITAL, ClockStyle.LATE -> AxxClockView.Mode.LATE
     }
 

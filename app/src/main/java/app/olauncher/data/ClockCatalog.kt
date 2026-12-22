@@ -22,7 +22,8 @@ enum class ClockStyle(val value: Int) {
     ECLIPSE(11),
     WRIST(12),
     CUSHION(13),
-    FANGS(14);
+    FANGS(14),
+    CRAZY_HOURS(15);
 
     companion object {
         fun from(value: Int): ClockStyle = entries.firstOrNull { it.value == value } ?: DIGITAL

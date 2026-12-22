@@ -832,6 +832,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             ClockStyle.WRIST -> AxxClockView.Mode.WRIST
             ClockStyle.CUSHION -> AxxClockView.Mode.CUSHION
             ClockStyle.FANGS -> AxxClockView.Mode.FANGS
+            ClockStyle.CRAZY_HOURS -> AxxClockView.Mode.CRAZY_HOURS
             else -> AxxClockView.Mode.LATE
         }
         view.clockTypeface = ClockFonts.typeface(requireContext(), prefs.clockFont, prefs.boldFont)
@@ -853,6 +854,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             ClockStyle.WRIST -> getString(R.string.clock_desc_wrist)
             ClockStyle.CUSHION -> getString(R.string.clock_desc_cushion)
             ClockStyle.FANGS -> getString(R.string.clock_desc_fangs)
+            ClockStyle.CRAZY_HOURS -> getString(R.string.clock_desc_crazy_hours)
             else -> getString(R.string.clock_desc_analog)
         }
     }
